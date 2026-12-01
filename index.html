@@ -7,12 +7,12 @@
   redistribution, re-uploading or rehosting of this file, in whole or in part,
   without the written permission of the author.
 -->
-<html lang="en" data-build="WS·Ben Stiff @ Room46.uk·1.0.6·2026-11-30·5f2b88">
+<html lang="en" data-build="WS·Ben Stiff @ Room46.uk·1.0.7·2026-11-30·a94c16">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="app-repo" content="warp-swarm">
-<meta name="app-version" content="1.0.6">
+<meta name="app-version" content="1.0.7">
 <meta name="author" content="Ben Stiff @ Room46.uk">
 <meta name="copyright" content="&copy; 2026 Ben Stiff @ Room46.uk. All rights reserved.">
 <meta name="description" content="WARP SWARM - a gravity-bending bullet-heaven survivor. Move, auto-fire, level up, evolve your weapons and outlast the swarm.">
@@ -44,9 +44,9 @@
 
 // ==== core.js ====
 // WARP SWARM - Copyright (c) 2026 Ben Stiff @ Room46.uk. All rights reserved.
-const VERSION = '1.0.6';
+const VERSION = '1.0.7';
 const APP_REPO = 'warp-swarm';
-const BUILD_TAG = 'WS·Ben Stiff @ Room46.uk·1.0.6·2026-11-30·5f2b88';
+const BUILD_TAG = 'WS·Ben Stiff @ Room46.uk·1.0.7·2026-11-30·a94c16';
 const BUILD_DATE = '2026-11-30';
 const COPYRIGHT = '© 2026 Ben Stiff @ Room46.uk';
 
@@ -1821,7 +1821,9 @@ function startRun(opt) {
   G.run = { dmg: {}, chests: 0, evolved: 0, newAch: [], prisms: 0, bossKills: 0, hits: 0, bossesDown: {}, fresh: {} };
   Object.assign(P, { x: 0, y: 0, vx: 0, vy: 0, inv: 1.2, face: -Math.PI / 2, fx: 0, fy: -1, dead: false, trailT: 0 });
   P.maxHp = 1; computeStats(); P.hp = P.maxHp; P.revives = G.S.revives; G.rerolls = G.S.rerolls;
-  addWeapon(CHARS[G.charId].weapon);
+  // every core keeps the forward Pulse Cannon as its primary blaster, plus its own signature weapon
+  addWeapon('pulse');
+  if (CHARS[G.charId].weapon !== 'pulse') addWeapon(CHARS[G.charId].weapon);
   G.dir = { acc: 0, ev: 0, hpMul: 1, dmgMul: 1, nextEnd: 630, nextBoss: 840, nextElite: 45 };
   GFX.setPalette(PAL[G.stage.pals[0]], true);
   updateCamera(1, 0, 0, true);
@@ -4693,7 +4695,7 @@ function renderScreenLayer() {
   if (st === 'select' && Menu.preview) {
     const p = Menu.preview, s = p.s * (1 - Menu.swap * 0.25);
     if (p.locked) { spGlow(p.x, p.y, 70 * s, [0.3, 0.3, 0.4], 0.5); spShape(p.x, p.y, 20 * s, SH.POLY, 6, 1, G.rt * 0.3, [0.35, 0.35, 0.45], 1); }
-    else { spGlow(p.x, p.y, 90 * s, CHARS[p.id].col, 0.25); drawShip(p.id, p.x, p.y, -Math.PI / 2 + Math.sin(G.rt * 0.8) * 0.2, s, 1, G.rt, 0.6 + Math.sin(G.rt * 3) * 0.2, [CHARS[p.id].weapon]); spRing(p.x, p.y, 34 * s, 0.015, CHARS[p.id].col, 0.35); }
+    else { spGlow(p.x, p.y, 90 * s, CHARS[p.id].col, 0.25); drawShip(p.id, p.x, p.y, -Math.PI / 2 + Math.sin(G.rt * 0.8) * 0.2, s, 1, G.rt, 0.6 + Math.sin(G.rt * 3) * 0.2, CHARS[p.id].weapon === 'pulse' ? ['pulse'] : ['pulse', CHARS[p.id].weapon]); spRing(p.x, p.y, 34 * s, 0.015, CHARS[p.id].col, 0.35); }
   }
   const inGame = ['play', 'levelup', 'chest', 'pause', 'dying', 'victory'].indexOf(st) >= 0;
   if (!inGame) return;
