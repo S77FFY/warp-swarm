@@ -7,12 +7,12 @@
   redistribution, re-uploading or rehosting of this file, in whole or in part,
   without the written permission of the author.
 -->
-<html lang="en" data-build="WS·Ben Stiff @ Room46.uk·1.0.9·2026-12-02·c0e5a3">
+<html lang="en" data-build="WS·Ben Stiff @ Room46.uk·1.0.10·2026-12-02·5e1ec7">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="app-repo" content="warp-swarm">
-<meta name="app-version" content="1.0.9">
+<meta name="app-version" content="1.0.10">
 <meta name="author" content="Ben Stiff @ Room46.uk">
 <meta name="copyright" content="&copy; 2026 Ben Stiff @ Room46.uk. All rights reserved.">
 <meta name="description" content="WARP SWARM - a gravity-bending bullet-heaven survivor. Move, auto-fire, level up, evolve your weapons and outlast the swarm.">
@@ -44,9 +44,9 @@
 
 // ==== core.js ====
 // WARP SWARM - Copyright (c) 2026 Ben Stiff @ Room46.uk. All rights reserved.
-const VERSION = '1.0.9';
+const VERSION = '1.0.10';
 const APP_REPO = 'warp-swarm';
-const BUILD_TAG = 'WS·Ben Stiff @ Room46.uk·1.0.9·2026-12-02·c0e5a3';
+const BUILD_TAG = 'WS·Ben Stiff @ Room46.uk·1.0.10·2026-12-02·5e1ec7';
 const BUILD_DATE = '2026-12-02';
 const COPYRIGHT = '© 2026 Ben Stiff @ Room46.uk';
 
@@ -4168,7 +4168,6 @@ const UI = {
   drawTitle() {
     const W = this.W, H = this.H, u = this.u, sa = this.sa, a = clamp(this.stT / 0.7, 0, 1);
     const c = this.x; c.globalAlpha = a;
-    this.T('SURVIVE THE SWARM', W / 2, Menu.logoBottom + 20 * u, 12 * u, C.dim, { sp: 6 * u, w: 700 });
     this.prisms(W - 16 - sa.r, sa.t + 24 * u);
     const bw = Math.min(300 * u, W - 56), x0 = W / 2 - bw / 2;
     let y = Math.max(Menu.logoBottom + 62 * u, H * 0.5);
@@ -4177,22 +4176,21 @@ const UI = {
     this.btn('play', x0, y, bw, bh * 1.15, 'PLAY', { primary: true, fs: 22 * u, sp: 8 * u, fn: () => this.go('select') });
     y += bh * 1.15 + 12 * u;
     const dk = todayKey(), di = dailyInfo(dk), best = Save.data.daily[dk];
-    const mods = di.mods.map(id => MODS.find(m => m.id === id).name).join(' + ');
-    this.btn('daily', x0, y, bw, bh, 'DAILY RIFT', { col: C.gold, sub: CHARS[di.char].name + '  ·  ' + mods + (best ? '  ·  BEST ' + fmtShort(best) : ''), fn: startDaily });
+    this.btn('daily', x0, y, bw, bh, 'DAILY CHALLENGE', Object.assign({ col: C.gold, fs: 14 * u, sp: 1.5 * u, fn: startDaily }, best ? { sub: 'TODAY\u2019S BEST ' + fmtShort(best) } : {}));
     y += bh + 12 * u;
     const gw = (bw - 16 * u) / 3;
     this.btn('shop', x0, y, gw, bh, 'UPGRADES', { col: C.pink, fs: 11.5 * u, sp: 1, fn: () => this.go('shop') });
-    this.btn('arch', x0 + gw + 8 * u, y, gw, bh, 'ARCHIVE', { col: C.violet, fs: 11.5 * u, sp: 1, fn: () => this.go('archive') });
+    this.btn('arch', x0 + gw + 8 * u, y, gw, bh, 'PROGRESS', { col: C.violet, fs: 11.5 * u, sp: 1, fn: () => this.go('archive') });
     this.btn('set', x0 + (gw + 8 * u) * 2, y, gw, bh, 'SETTINGS', { col: C.cyan, fs: 11.5 * u, sp: 1, fn: () => this.go('settings') });
     const g = nextGoals(1)[0];
     let bottom = y + bh;
-    if (g && y + bh + 60 * u < H - sa.b - 20 * u) {
-      bottom = y + bh + 22 * u + 34 * u;
-      y += bh + 22 * u;
-      const p = achProgress(g.id), gw2 = Math.min(bw, 300 * u);
-      this.T('NEXT  \u2192  ' + rewardText(g.rw), W / 2, y, 10.5 * u, C.gold, { w: 800, sp: 1.5 });
-      this.T(g.desc, W / 2, y + 16 * u, 11 * u, C.dim, { w: 600 });
-      if (p !== null) { this.rr(W / 2 - gw2 / 2, y + 28 * u, gw2, 4 * u, 2 * u); c.fillStyle = 'rgba(255,255,255,0.1)'; c.fill(); this.rr(W / 2 - gw2 / 2, y + 28 * u, gw2 * clamp(p, 0.02, 1), 4 * u, 2 * u); c.fillStyle = C.gold; c.shadowColor = C.gold; c.shadowBlur = 8; c.fill(); c.shadowBlur = 0; }
+    if (g && y + bh + 48 * u < H - sa.b - 20 * u) {
+      // the next unlock, as one plain sentence + a progress bar
+      bottom = y + bh + 20 * u + 22 * u;
+      y += bh + 20 * u;
+      const p = achProgress(g.id), gw2 = Math.min(bw, 300 * u), gs = goalLine(g), gf = 11 * u * Math.min(1, (W - 28) / this.tw(gs, 11 * u, { w: 700 }));
+      this.T(gs, W / 2, y, gf, C.gold, { w: 700 });
+      if (p !== null) { this.rr(W / 2 - gw2 / 2, y + 13 * u, gw2, 4 * u, 2 * u); c.fillStyle = 'rgba(255,255,255,0.1)'; c.fill(); this.rr(W / 2 - gw2 / 2, y + 13 * u, gw2 * clamp(p, 0.02, 1), 4 * u, 2 * u); c.fillStyle = C.gold; c.shadowColor = C.gold; c.shadowBlur = 8; c.fill(); c.shadowBlur = 0; }
     }
     c.globalAlpha = 1;
     this.credit(0.5 * a);
@@ -4207,68 +4205,81 @@ const UI = {
     this.holeSpot = hs;
   },
   drawSelect() {
+    // Two blocks that never overlap: the ship (preview, name, weapon, stats) and, pinned to the bottom,
+    // the sector row + one info line + LAUNCH. The preview shrinks to fit whatever height is left.
     const W = this.W, H = this.H, u = this.u, sa = this.sa, d = Save.data, c = this.x;
-    const land = W > H * 0.95;
+    const land = W > H * 1.2;
     this.back();
     this.prisms(W - 16 - sa.r, sa.t + 30 * u);
-    { const hs = land ? 17 * u : 20 * u, room = W - 2 * (12 + sa.l + 84 * u + 10 * u), m = this.tw('CHOOSE YOUR CORE', hs, { w: 900 }), sp = 6 * u * 15;
-      this.header('CHOOSE YOUR CORE', land ? sa.t + 30 * u : sa.t + 78 * u, C.cyan, land && m + sp > room ? hs * Math.max(0.4, (room - sp) / m) : hs); }
+    const hy = land ? sa.t + 30 * u : sa.t + 72 * u;
+    { const hs = land ? 17 * u : 20 * u, room = land ? W - 2 * (12 + sa.l + 84 * u + 10 * u) : W - 24, m = this.tw('CHOOSE YOUR SHIP', hs, { w: 900 }), sp = 6 * u * 15;
+      this.header('CHOOSE YOUR SHIP', hy, C.cyan, m + sp > room ? hs * Math.max(0.4, (room - sp) / m) : hs); }
     const id = CHAR_ORDER[this.charIdx], ch = CHARS[id], locked = d.unlocked.chars.indexOf(id) < 0, ccol = css(ch.col, 1);
-    const cx = land ? W * 0.3 : W / 2;
-    const top = land ? sa.t + 56 * u : sa.t + 78 * u;
-    const cy = land ? top + (H - top - sa.b) * 0.22 : top + (H - top) * 0.2;
-    const ps = land ? Math.min(1.7 * u, (H - top) / 200) : 2.3 * u;
+    const cx = land ? W * 0.3 : W / 2, sx = land ? W * 0.7 : W / 2;
+    const sw = land ? Math.min(340 * u, W * 0.4) : Math.min(360 * u, W - 32 - sa.l - sa.r);
+    // ---- bottom block, measured first
+    const first = !d.stats.runs, tileH = (land ? 40 : 46) * u, bh2 = (land ? 48 : 52) * u, hintH = first ? 22 * u : 0;
+    const blockH = tileH + 30 * u + bh2 + hintH;
+    const rowY = land ? clamp((H - blockH) / 2, sa.t + 64 * u, H - sa.b - 12 * u - blockH) : H - sa.b - 14 * u - blockH;
+    // ---- ship block: fit the preview into the space above (portrait) or the left column (landscape)
+    const top = land ? sa.t + 58 * u : hy + 18 * u, bottom = land ? H - sa.b - 12 * u : rowY - 14 * u;
+    const tight = !locked && bottom - top - 118 * u < 56 * u; // very short screens: drop the perk + stat bars
+    const below = locked ? 70 * u : tight ? 52 * u : 118 * u;
+    const R = clamp((bottom - top - below) / 2, 22 * u, 78 * u), ps = R / 34;
+    const extra = Math.max(0, bottom - top - below - 2 * R), cy = top + R + extra * 0.4;
     Menu.preview = { id, x: cx, y: cy, s: ps, locked };
-    const swL = Math.min(340 * u, W * 0.4), aw = 46 * u, ah = 64 * u, ax = land ? Math.min(W * 0.27, 170 * u, W * 0.4 - swL / 2 - 10 * u) : W / 2 - 16 - sa.l;
-    this.btn('cl', cx - ax, cy - ah / 2, aw, ah, '‹', { fs: 30 * u, sp: 0, fn: () => this.cycleChar(-1), silent: true });
-    this.btn('cr', cx + ax - aw, cy - ah / 2, aw, ah, '›', { fs: 30 * u, sp: 0, fn: () => this.cycleChar(1), silent: true });
-    let y = cy + (land ? 58 : 86) * u * (land ? ps / (1.7 * u) : 1);
-    this.T(ch.name, cx, y, (land ? 24 : 30) * u, locked ? C.faint : ccol, { w: 900, sp: 8 * u, glow: locked ? null : ccol, gb: 18 });
-    y += (land ? 20 : 26) * u;
-    this.T(ch.title, cx, y, 11 * u, C.dim, { sp: 4 * u });
-    y += (land ? 24 : 30) * u;
+    const aw = 46 * u, ah = Math.min(64 * u, Math.max(44 * u, 2 * R)), ax = land ? Math.max(R + aw + 4 * u, Math.min(W * 0.27, 170 * u, sx - sw / 2 - 10 * u - cx)) : W / 2 - 16 - sa.l;
+    this.btn('cl', cx - ax, cy - ah / 2, aw, ah, '\u2039', { fs: 30 * u, sp: 0, fn: () => this.cycleChar(-1), silent: true });
+    this.btn('cr', cx + ax - aw, cy - ah / 2, aw, ah, '\u203a', { fs: 30 * u, sp: 0, fn: () => this.cycleChar(1), silent: true });
+    let y = cy + R + 20 * u;
+    this.T(ch.name, cx, y, (land ? 24 : 28) * u, locked ? C.faint : ccol, { w: 900, sp: 8 * u, glow: locked ? null : ccol, gb: 18 });
+    y += 26 * u;
+    const colW = land ? W * 0.4 : W - 40;
     if (locked) {
-      const a = ACH.find(x => x.id === ch.unlock);
-      this.icon('lock', cx - 46 * u, y, 18 * u); this.T('LOCKED', cx + 10 * u, y, 14 * u, C.gold, { w: 800, sp: 3 });
-      y += 22 * u;
-      this.T(a ? 'Unlock: ' + a.desc : '', cx, y, 13 * u, C.dim, { w: 600 });
-      y += 26 * u;
+      const a = ACH.find(x => x.id === ch.unlock), ls = a ? a.desc + ' to unlock' : 'Locked', lf = 12.5 * u * Math.min(1, (colW - 30 * u) / this.tw(ls, 12.5 * u, { w: 700 })), lw = this.tw(ls, lf, { w: 700 });
+      this.icon('lock', cx - lw / 2 - 12 * u, y, 15 * u); this.T(ls, cx + 8 * u, y, lf, C.gold, { w: 700 });
+      y += 24 * u;
     } else {
       const wd = WEAPONS[ch.weapon], lw = this.tw(wd.name, 14 * u, { w: 800 }) + 34 * u;
       this.icon(ch.weapon, cx - lw / 2 + 11 * u, y, 24 * u);
       this.T(wd.name, cx - lw / 2 + 30 * u, y, 14 * u, C.white, { a: 'left', w: 800, sp: 1 });
+      y += 21 * u;
+    }
+    if (!locked && !tight) {
+      this.T(ch.perk.toUpperCase(), cx, y, 11 * u, C.dim, { w: 700, sp: 1 });
       y += 22 * u;
-      this.T(ch.perk.toUpperCase(), cx, y, 11.5 * u, C.dim, { w: 700, sp: 1 });
-      y += 24 * u;
-      const bw = Math.min(220 * u, (land ? W * 0.4 : W * 0.5)), bx = cx - bw / 2 + 30 * u;
-      const bar = (lab, v, col) => { this.T(lab, bx - 12 * u, y, 10.5 * u, C.dim, { a: 'right', w: 700, sp: 1 }); this.rr(bx, y - 3 * u, bw - 30 * u, 6 * u, 3 * u); c.fillStyle = 'rgba(255,255,255,0.08)'; c.fill(); this.rr(bx, y - 3 * u, (bw - 30 * u) * clamp(v, 0.05, 1), 6 * u, 3 * u); c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 8; c.fill(); c.shadowBlur = 0; y += 16 * u; };
+      const bw = Math.min(220 * u, colW * 0.6), bx = cx - bw / 2 + 30 * u;
+      const bar = (lab, v, col) => { this.T(lab, bx - 12 * u, y, 10.5 * u, C.dim, { a: 'right', w: 700, sp: 1 }); this.rr(bx, y - 3 * u, bw - 30 * u, 6 * u, 3 * u); c.fillStyle = 'rgba(255,255,255,0.08)'; c.fill(); this.rr(bx, y - 3 * u, (bw - 30 * u) * clamp(v, 0.05, 1), 6 * u, 3 * u); c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 8; c.fill(); c.shadowBlur = 0; y += 15 * u; };
       bar('HP', ch.hp / 130, C.green); bar('SPEED', ch.speed / 1.12, C.cyan);
     }
-    y += 6 * u;
+    y += 4 * u;
     for (let i = 0; i < CHAR_ORDER.length; i++) { const x = cx + (i - (CHAR_ORDER.length - 1) / 2) * 16 * u; c.beginPath(); c.arc(x, y, i === this.charIdx ? 4 * u : 2.6 * u, 0, TAU); c.fillStyle = i === this.charIdx ? ccol : (d.unlocked.chars.indexOf(CHAR_ORDER[i]) < 0 ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.45)'); c.fill(); }
-    // sectors + launch
-    const sx = land ? W * 0.7 : W / 2, sw = land ? Math.min(340 * u, W * 0.4) : Math.min(360 * u, W - 40), sh = (land ? 36 : 40) * u;
-    y = land ? top + 18 * u : y + 26 * u;
-    this.T('SECTOR', sx, y, 10.5 * u, C.faint, { sp: 5 * u });
-    y += 16 * u;
-    { const gs = 'GOAL: SURVIVE 10:00, THEN DESTROY THE ECLIPSE', gw = this.tw(gs, 9.5 * u, { w: 800, sp: 0.8 }), mw = Math.min(W - 24, sw + 30 * u);
-      this.T(gs, sx, y, 9.5 * u * Math.min(1, mw / gw), 'rgba(255,214,120,0.8)', { w: 800, sp: 0.8 }); }
-    y += 16 * u;
-    for (let i = 0; i < STAGE_ORDER.length; i++) {
-      const sid = STAGE_ORDER[i], stg = STAGES[sid], sl = d.unlocked.stages.indexOf(sid) < 0, sel = i === this.stageIdx;
-      const best = d.best[sid];
-      const sub = sl ? 'Unlock: ' + ACH.find(x => x.id === stg.unlock).desc : (best ? 'BEST ' + fmtShort(best.score) + '  ·  ' + fmtTime(best.time) : stg.sub);
-      this.btn('st' + i, sx - sw / 2, y, sw, sh, stg.name, { col: sel ? C.gold : 'rgba(150,170,220,0.5)', primary: sel, fs: 13 * u, sp: 3 * u, sub, sfs: 9.5 * u, fn: () => { this.stageIdx = i; } });
-      if (sl) this.icon('lock', sx - sw / 2 + 22 * u, y + sh / 2, 16 * u, 0.8);
-      y += sh + 8 * u;
+    // ---- sector row: one tile per sector, padlock on locked ones
+    const n = STAGE_ORDER.length, gap = 8 * u, tw = (sw - gap * (n - 1)) / n;
+    for (let i = 0; i < n; i++) {
+      const sid = STAGE_ORDER[i], stg = STAGES[sid], sl = d.unlocked.stages.indexOf(sid) < 0, sel = i === this.stageIdx, best = d.best[sid];
+      const x = sx - sw / 2 + i * (tw + gap), fs0 = 11.5 * u, fw = this.tw(stg.name, fs0, { w: 800, sp: 1 }), fs = fs0 * Math.min(1, (tw - 12 * u) / fw);
+      const o = { col: sel ? C.gold : 'rgba(150,170,220,0.5)', primary: sel, fs, sp: 1, fn: () => { this.stageIdx = i; } };
+      if (sl) {
+        this.btn('st' + i, x, rowY, tw, tileH, '', o);
+        this.icon('lock', x + tw / 2, rowY + tileH * 0.34, 13 * u, sel ? 1 : 0.7);
+        this.T(stg.name, x + tw / 2, rowY + tileH * 0.7, fs * 0.92, sel ? C.dim : C.faint, { w: 800, sp: 1 });
+      } else this.btn('st' + i, x, rowY, tw, tileH, stg.name, Object.assign(o, best ? { sub: 'BEST ' + fmtTime(best.time), sfs: 9 * u } : {}));
     }
+    // one line that says what the selected sector asks of you (or how to unlock it)
+    { const sid = STAGE_ORDER[this.stageIdx], sl = d.unlocked.stages.indexOf(sid) < 0, a = sl && ACH.find(x => x.id === STAGES[sid].unlock);
+      const is = sl ? (a ? a.desc + ' to unlock' : 'Locked') : 'Survive 10:00, then destroy THE ECLIPSE', mw = Math.min(W - 24, sw + 30 * u) - (sl ? 22 * u : 0);
+      const f = 10.5 * u * Math.min(1, mw / this.tw(is, 10.5 * u, { w: 700 })), iy = rowY + tileH + 15 * u;
+      if (sl) { const w2 = this.tw(is, f, { w: 700 }); this.icon('lock', sx - w2 / 2 - 10 * u, iy, 12 * u, 0.9); this.T(is, sx + 8 * u, iy, f, 'rgba(255,214,120,0.9)', { w: 700 }); }
+      else this.T(is, sx, iy, f, 'rgba(255,214,120,0.85)', { w: 700 }); }
     const can = !locked && d.unlocked.stages.indexOf(STAGE_ORDER[this.stageIdx]) >= 0;
-    const bw2 = land ? sw : Math.min(300 * u, W - 56), bh2 = (land ? 50 : 54) * u;
-    const by = land ? y + 8 * u : Math.min(H - sa.b - 70 * u, y + 10 * u);
+    const bw2 = land ? sw : Math.min(300 * u, W - 56), by = rowY + tileH + 30 * u;
     this.btn('start', sx - bw2 / 2, by, bw2, bh2, 'LAUNCH', { primary: true, dis: !can, fs: 20 * u, sp: 8 * u, fn: startSelected });
-    const touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-    { const hs = touch ? 'Drag anywhere to steer · weapons fire on their own' : 'WASD / arrows / drag to steer · weapons fire on their own', hw = this.tw(hs, 10.5 * u, { w: 600 }), mw = Math.min(W - 24, sw + 40 * u);
-      this.T(hs, sx, Math.min(H - sa.b - 10 * u, by + bh2 + 16 * u), 10.5 * u * Math.min(1, mw / hw), C.faint, { w: 600 }); }
+    if (first) {
+      const touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+      const hs = touch ? 'Drag anywhere to steer \u00b7 weapons fire by themselves' : 'WASD, arrows or drag to steer \u00b7 weapons fire by themselves', hw = this.tw(hs, 10.5 * u, { w: 600 }), mw = Math.min(W - 24, sw + 40 * u);
+      this.T(hs, sx, by + bh2 + 14 * u, 10.5 * u * Math.min(1, mw / hw), C.faint, { w: 600 });
+    }
   },
   drawShop() {
     const W = this.W, H = this.H, u = this.u, sa = this.sa, d = Save.data, c = this.x;
@@ -4328,7 +4339,7 @@ const UI = {
     c.restore();
     c.fillStyle = 'rgba(3,4,12,0.92)'; c.fillRect(0, 0, W, top - 8);
     this.back(); this.prisms(W - 16 - sa.r, sa.t + 30 * u);
-    this.header('ARCHIVE', sa.t + 76 * u, C.violet, 22 * u);
+    this.header('PROGRESS', sa.t + 76 * u, C.violet, 22 * u);
     const got = ACH.filter(a => d.ach[a.id]).length, tw2 = Math.min(150 * u, (W - 40) / 2);
     this.btn('ta', W / 2 - tw2 - 4, sa.t + 102 * u, tw2, 34 * u, 'ACHIEVEMENTS ' + got + '/' + ACH.length, { col: this.tab === 'ach' ? C.gold : 'rgba(150,170,220,0.4)', primary: this.tab === 'ach', fs: 10.5 * u, sp: 0.5, fn: () => { this.tab = 'ach'; this.scrollY = 0; } });
     this.btn('tr', W / 2 + 4, sa.t + 102 * u, tw2, 34 * u, 'RECORDS', { col: this.tab === 'rec' ? C.gold : 'rgba(150,170,220,0.4)', primary: this.tab === 'rec', fs: 10.5 * u, sp: 1, fn: () => { this.tab = 'rec'; this.scrollY = 0; } });
@@ -4591,7 +4602,7 @@ const UI = {
     const W = this.W, H = this.H, u = this.u, sa = this.sa, c = this.x;
     this.dim(0.7);
     this.header('PAUSED', sa.t + 110 * u, C.cyan, 28 * u);
-    this.T(G.stage.name + (G.daily ? '  ·  DAILY RIFT' : '') + '  ·  ' + fmtTime(G.t), W / 2, sa.t + 142 * u, 11 * u, C.dim, { w: 700, sp: 2 });
+    this.T(G.stage.name + (G.daily ? '  ·  DAILY CHALLENGE' : '') + '  ·  ' + fmtTime(G.t), W / 2, sa.t + 142 * u, 11 * u, C.dim, { w: 700, sp: 2 });
     const w = Math.min(420 * u, W - 32), x0 = W / 2 - w / 2;
     let y = sa.t + 172 * u;
     const list = G.weapons.map(wp => ({ id: wp.id, name: wdef(wp.id).name, lv: wp.evo ? 'EVOLVED' : 'LV ' + wp.lv, col: C.cyan })).concat(G.passives.map(p => ({ id: p.id, name: PASSIVES[p.id].name, lv: 'LV ' + p.lv, col: C.pink })));
@@ -4710,6 +4721,10 @@ const UI = {
   },
 };
 
+function goalLine(g) {
+  const r = g.rw, nm = r.char ? CHARS[r.char].name : r.weapon ? WEAPONS[r.weapon].name : r.passive ? PASSIVES[r.passive].name : r.stage ? STAGES[r.stage].name : '';
+  return nm ? g.desc + ' to unlock ' + nm : r.prisms ? g.desc + ' for \u25c6 ' + r.prisms : g.desc;
+}
 function rewardText(rw) {
   if (rw.char) return 'UNLOCKS ' + CHARS[rw.char].name + (rw.stage ? ' + ' + STAGES[rw.stage].name : '');
   if (rw.weapon) return 'UNLOCKS ' + WEAPONS[rw.weapon].name;
