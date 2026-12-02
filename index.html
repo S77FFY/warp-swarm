@@ -7,12 +7,12 @@
   redistribution, re-uploading or rehosting of this file, in whole or in part,
   without the written permission of the author.
 -->
-<html lang="en" data-build="WS·Ben Stiff @ Room46.uk·1.0.7·2026-11-30·a94c16">
+<html lang="en" data-build="WS·Ben Stiff @ Room46.uk·1.0.8·2026-11-30·62e0bd">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="app-repo" content="warp-swarm">
-<meta name="app-version" content="1.0.7">
+<meta name="app-version" content="1.0.8">
 <meta name="author" content="Ben Stiff @ Room46.uk">
 <meta name="copyright" content="&copy; 2026 Ben Stiff @ Room46.uk. All rights reserved.">
 <meta name="description" content="WARP SWARM - a gravity-bending bullet-heaven survivor. Move, auto-fire, level up, evolve your weapons and outlast the swarm.">
@@ -44,9 +44,9 @@
 
 // ==== core.js ====
 // WARP SWARM - Copyright (c) 2026 Ben Stiff @ Room46.uk. All rights reserved.
-const VERSION = '1.0.7';
+const VERSION = '1.0.8';
 const APP_REPO = 'warp-swarm';
-const BUILD_TAG = 'WS·Ben Stiff @ Room46.uk·1.0.7·2026-11-30·a94c16';
+const BUILD_TAG = 'WS·Ben Stiff @ Room46.uk·1.0.8·2026-11-30·62e0bd';
 const BUILD_DATE = '2026-11-30';
 const COPYRIGHT = '© 2026 Ben Stiff @ Room46.uk';
 
@@ -2286,9 +2286,18 @@ function lvScore(c) {
   return 0.5;
 }
 function lvRecommend(ch) { let bi = 0, bs = -1; ch.forEach((c, i) => { const s = lvScore(c); if (s > bs) { bs = s; bi = i; } }); return bi; }
+// Level-ups pause the run behind a greyed-out screen until you pick. If several land at once,
+// all but the last are picked for you (best choice) and only the final set is shown.
 function openLevelUp(chain) {
+  const autoNames = [];
+  while (G.pendingLv > 1) {
+    const ac = rollChoices().filter(c => c.k !== 'locked');
+    const c = ac[lvRecommend(ac)]; if (!c) break;
+    applyEffect(c); G.pendingLv--;
+    const cd = typeof cardInfo === 'function' ? cardInfo(c) : null; if (cd) autoNames.push(cd.name);
+  }
   const ch = rollChoices();
-  G.lv = { ch, t: 0, dur: chain ? LV_CHAIN : LV_DUR, auto: lvRecommend(ch), pick: -1, pt: 0, warn: 0 };
+  G.lv = { ch, t: 0, dur: 1e9, auto: lvRecommend(ch), pick: -1, pt: 0, warn: 0, autoNames };
   if (!chain) {
     AU.play('level');
     FX.ring(P.x, P.y, 10, 160, 0.6, [0.6, 1.0, 1.6], 0.05);
@@ -2308,13 +2317,9 @@ function lvUpdate(dt) {
   const L = G.lv; if (!L) return;
   if (P.dead || (G.victory && !G.endless)) { G.lv = null; return; }
   L.t += dt;
-  if (L.pick < 0) {
-    const left = L.dur - L.t;
-    if (left <= 3 && left > 0 && Math.ceil(left) !== L.warn) { L.warn = Math.ceil(left); AU.play('tick'); }
-    if (left <= 0) lvPick(L.auto);
-  } else if ((L.pt += dt) >= 0.2) applyChoice(L.ch[L.pick]);
+  if (L.pick >= 0 && (L.pt += dt) >= 0.2) applyChoice(L.ch[L.pick]);
 }
-function applyChoice(c) {
+function applyEffect(c) {
   switch (c.k) {
     case 'wup': { const w = G.weapons.find(x => x.id === c.id); if (w) levelWeapon(w); break; }
     case 'wnew': addWeapon(c.id); break;
@@ -2324,6 +2329,9 @@ function applyChoice(c) {
     case 'prism': G.run.prisms += c.v || 15; break;
   }
   if (G.weapons.length + G.passives.length >= 12) achTry('full');
+}
+function applyChoice(c) {
+  applyEffect(c);
   G.pendingLv = Math.max(0, G.pendingLv - 1);
   if (G.pendingLv > 0 && !P.dead) openLevelUp(true);
   else { G.lv = null; breather(); }
@@ -2505,9 +2513,9 @@ function gameUpdate(dt) {
   AU.frame(dt);
   if (G.hitstop > 0) { G.hitstop -= dt; return; }
   lvUpdate(dt);
+  if (G.lv) return; // the run is frozen while you choose
   let to = G.state === 'dying' ? 0.35 : 1;
   if (G.slowT > 0) { G.slowT -= dt; to = Math.min(to, 0.3); }
-  if (G.lv) to = Math.min(to, G.lv.pick >= 0 ? 0.6 : 0.4);
   G.tsTo = to;
   G.ts += (G.tsTo - G.ts) * Math.min(1, dt * 6);
   const sdt = Math.min(dt, 0.05) * G.ts;
@@ -4116,20 +4124,21 @@ const UI = {
     const L = G.lv; if (!L) return null;
     const W = this.W, H = this.H, u = this.u, sa = this.sa, land = W > H * 1.15;
     const hasRR = G.rerolls > 0 && L.pick < 0, nC = L.ch.length, n = nC + (hasRR ? 1 : 0);
-    const top = sa.t + (land ? 72 : 110) * u + (G.bosses.length ? 26 * u : 0);
-    const floorY = H / 2 - (land ? 26 : 24) * u, Wa = W - sa.l - sa.r - 16, Ha = Math.max(60 * u, floorY - top);
+    // the run is paused, so the choices can use the middle of the screen (heading sits above them)
+    const top = sa.t + (land ? 92 : 150) * u;
+    const floorY = H - sa.b - (land ? 30 : 90) * u, Wa = W - sa.l - sa.r - 16, Ha = Math.max(60 * u, floorY - top);
     const cfgs = HEXCFG[Math.min(6, Math.max(1, n))];
     let best = null;
     for (const cfg of cfgs) {
       const xs = cfg.map(p => p[0]), ys = cfg.map(p => p[1]), dx = Math.max(...xs) - Math.min(...xs), dy = Math.max(...ys) - Math.min(...ys);
-      const wc = dx * HEX_S + HEX_W, hc = dy * HEX_V + 2, R = Math.min(64 * u, Wa / wc, Ha / hc);
+      const wc = dx * HEX_S + HEX_W, hc = dy * HEX_V + 2, R = Math.min(70 * u, Wa / wc, Ha / hc);
       // symmetric clusters look tidier: they win unless a lopsided one gives much bigger tiles
       const mid = (Math.max(...xs) + Math.min(...xs)) / 2, sym = cfg.every(p => cfg.some(q => Math.abs(q[0] - mid + p[0] - mid) < 0.01 && q[1] === p[1]));
       const score = R * (sym ? 1 : 0.85), fit = Math.abs(Math.log((wc / hc) / (Wa / Ha)));
       if (!best || score > best.score * 1.03 || (score > best.score * 0.97 && fit < best.fit)) best = { cfg, R, score, fit, minX: Math.min(...xs), dx, minY: Math.min(...ys), dy };
     }
     const R0 = Math.max(34 * u, best.R), cx = W / 2 + (sa.l - sa.r) / 2, t = G.rt;
-    const cy0 = top + R0 + (Ha - (best.dy * HEX_V + 2) * R0) * 0.25;
+    const cy0 = top + R0 + (Ha - (best.dy * HEX_V + 2) * R0) * 0.4;
     const pos = best.cfg.map(p => [cx + (p[0] - best.minX - best.dx / 2) * HEX_S * R0, cy0 + (p[1] - best.minY) * HEX_V * R0]);
     const out = [];
     for (let i = 0; i < nC; i++) {
@@ -4153,7 +4162,17 @@ const UI = {
   },
   drawBubbles() {
     const L = G.lv, B = this.lvLayout(); if (!L || !B) return;
-    const c = this.x, u = this.u;
+    const c = this.x, u = this.u, fade = clamp(L.t / 0.25, 0, 1) * (L.pick >= 0 ? 1 - clamp(L.pt / 0.2, 0, 1) : 1);
+    // grey out the frozen battlefield everywhere except the tiles themselves (so their neon rims stay bright)
+    c.save(); c.globalAlpha = 0.68 * fade; c.beginPath(); c.rect(0, 0, this.W, this.H);
+    for (const b of B.concat(B.reroll ? [B.reroll] : [])) { const rr = Math.max(0, b.r) * 1.03; for (let k = 5; k >= 0; k--) { const q = -Math.PI / 2 + k * Math.PI / 3; c[k === 5 ? 'moveTo' : 'lineTo'](b.x + Math.cos(q) * rr, b.y + Math.sin(q) * rr); } c.closePath(); }
+    c.fillStyle = 'rgb(14,16,24)'; c.fill('evenodd'); c.restore();
+    // heading above the cluster, plus anything that was picked for you when level-ups stacked up
+    const topY = Math.min(...B.map(b => b.y - b.R)) - 20 * u;
+    c.globalAlpha = fade;
+    this.T('LEVEL UP', this.W / 2, topY - (L.autoNames && L.autoNames.length ? 16 * u : 0), 15 * u, C.cyan, { w: 900, sp: 5 * u, glow: C.cyan, gb: 12 });
+    if (L.autoNames && L.autoNames.length) this.T('AUTO-PICKED: ' + L.autoNames.join(' · '), this.W / 2, topY, 8.5 * u * Math.min(1, (this.W - 30) / Math.max(1, this.tw('AUTO-PICKED: ' + L.autoNames.join(' · '), 8.5 * u, { w: 800 }))), C.gold, { w: 800 });
+    c.globalAlpha = 1;
     B.forEach((b, i) => {
       const id = 'bub' + i;
       if (L.pick < 0) this.btns.push({ id, x: b.x - b.R * 0.87, y: b.y - b.R, w: b.R * 1.74, h: b.R * 2, fn: () => { if (G.lv && G.lv.t > 0.25) lvPick(i); }, silent: true });
@@ -4174,19 +4193,6 @@ const UI = {
       this.T(cd.name, b.x, b.y + b.r * 0.14, fs, lock ? 'rgba(255,226,150,0.95)' : C.white, { w: 900, sp: 0.8 });
       this.wrapC(lock ? cd.desc : bubText(ch, cd), b.x, b.y + b.r * 0.33, b.r * 1.36, 8.3 * u * k, 9.6 * u * k, lock ? 'rgba(255,214,120,0.85)' : C.dim, 2);
       if (this.kb && this.focus === i && L.pick < 0) { this.hexPath(b.x, b.y, b.r + 6 * u); c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 2; c.stroke(); }
-      if (i === L.auto && L.pick < 0) {
-        const left = Math.max(0, L.dur - L.t), f = clamp(left / L.dur, 0, 1), hot = left < 1.6, rr = b.r * 1.1;
-        // gold timer runs round the hexagon's edge from the top corner, clockwise
-        c.save(); c.globalAlpha = b.a * (hot ? 0.65 + 0.35 * Math.sin(G.rt * 18) : 1); c.strokeStyle = C.gold; c.lineWidth = 3 * u; c.lineCap = 'round'; c.shadowColor = C.gold; c.shadowBlur = 10;
-        c.beginPath(); let rem = f * 6;
-        for (let e = 0; e < 6 && rem > 0; e++) { const q0 = -Math.PI / 2 + e * Math.PI / 3, q1 = q0 + Math.PI / 3, m = Math.min(1, rem); const x0 = b.x + Math.cos(q0) * rr, y0 = b.y + Math.sin(q0) * rr, x1 = b.x + Math.cos(q1) * rr, y1 = b.y + Math.sin(q1) * rr; if (e === 0) c.moveTo(x0, y0); c.lineTo(x0 + (x1 - x0) * m, y0 + (y1 - y0) * m); rem -= 1; }
-        c.stroke(); c.restore();
-        // AUTO badge tucked into the tile's bottom point, so it never covers a neighbour
-        const fsA = 8 * u * Math.min(1, k * 1.05), s = 'AUTO ' + Math.ceil(left), pw = this.tw(s, fsA, { w: 900, sp: 1 }) + 10 * u, ph = fsA + 5 * u, py = b.y + b.r * 0.76;
-        c.globalAlpha = b.a * (hot ? 0.65 + 0.35 * Math.sin(G.rt * 18) : 1);
-        this.panel(b.x - pw / 2, py - ph / 2, pw, ph, C.gold, { r: ph / 2, fill: 'rgba(30,20,4,0.92)', gb: 6, lw: 1.2 });
-        this.T(s, b.x, py, fsA, C.gold, { w: 900, sp: 1, mono: true });
-      }
     });
     const rb = B.reroll;
     if (rb) {
@@ -4765,7 +4771,6 @@ function renderScreenLayer() {
       spShape(b.x, b.y, b.r * 0.9, SH.POLY, 6, 0, Math.PI / 2, ch.k === 'locked' ? [1.4, 1.0, 0.3] : [1, 1, 1], 0.12 * a);
       spBeam(b.x - b.r * 0.62, b.y - b.r * 0.2, b.x - b.r * 0.22, b.y - b.r * 0.62, 2 * u, [1.4, 1.5, 1.8], 0.3 * a, 0.3, 0.6);
       if (cd && cd.evo) spShape(b.x + b.r * 0.62, b.y - b.r * 0.55, 6.5 * u, SH.STAR, 5, 1, G.rt * 1.5, [1.7, 1.25, 0.35], a);
-      if (i === L.auto && L.pick < 0) { const hot = (L.dur - L.t) < 1.6; spGlow(b.x, b.y, b.r * 1.5, [1.7, 1.2, 0.3], (hot ? 0.18 : 0.08) * a); }
     });
     if (B.reroll && B.reroll.r > 2) { const rb = B.reroll; spShape(rb.x, rb.y, rb.r, SH.POLY, 6, 0, Math.PI / 2, [0.9, 0.5, 1.6], rb.a); spGlow(rb.x, rb.y, rb.r * 1.6, [0.7, 0.4, 1.4], 0.12 * rb.a); }
   }
