@@ -7,12 +7,12 @@
   redistribution, re-uploading or rehosting of this file, in whole or in part,
   without the written permission of the author.
 -->
-<html lang="en" data-build="WS·Ben Stiff @ Room46.uk·1.0.8·2026-11-30·62e0bd">
+<html lang="en" data-build="WS·Ben Stiff @ Room46.uk·1.0.9·2026-12-02·c0e5a3">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="app-repo" content="warp-swarm">
-<meta name="app-version" content="1.0.8">
+<meta name="app-version" content="1.0.9">
 <meta name="author" content="Ben Stiff @ Room46.uk">
 <meta name="copyright" content="&copy; 2026 Ben Stiff @ Room46.uk. All rights reserved.">
 <meta name="description" content="WARP SWARM - a gravity-bending bullet-heaven survivor. Move, auto-fire, level up, evolve your weapons and outlast the swarm.">
@@ -44,10 +44,10 @@
 
 // ==== core.js ====
 // WARP SWARM - Copyright (c) 2026 Ben Stiff @ Room46.uk. All rights reserved.
-const VERSION = '1.0.8';
+const VERSION = '1.0.9';
 const APP_REPO = 'warp-swarm';
-const BUILD_TAG = 'WS·Ben Stiff @ Room46.uk·1.0.8·2026-11-30·62e0bd';
-const BUILD_DATE = '2026-11-30';
+const BUILD_TAG = 'WS·Ben Stiff @ Room46.uk·1.0.9·2026-12-02·c0e5a3';
+const BUILD_DATE = '2026-12-02';
 const COPYRIGHT = '© 2026 Ben Stiff @ Room46.uk';
 
 // ---------------------------------------------------------------------------
@@ -3526,7 +3526,7 @@ const ANOM = {
     const jl = core * 7 * s, ja = a.ja + Math.sin(t * 0.7) * 0.15, fl = 0.55 + 0.25 * Math.sin(t * 23);
     for (const sg of [1, -1]) spBeam(a.x, a.y, a.x + Math.cos(ja) * jl * sg, a.y + Math.sin(ja) * jl * sg, 9, BHC.jet, 0.5 * s * fl, 0.25, 0.7);
     if (Math.random() < 0.9 * s) { const ang = Math.random() * TAU, d0 = a.R * s * fr(0.35, 0.7); PT.add(a.x + Math.cos(ang) * d0, a.y + Math.sin(ang) * d0, -Math.sin(ang) * 150 - Math.cos(ang) * 120, Math.cos(ang) * 150 - Math.sin(ang) * 120, 0.9, 2.8, [1.4, 0.7, 0.3], SH.STREAK, 0.6); }
-    if (a !== this.menu) spRing(a.x, a.y, a.R * s, 0.01, [0.9, 0.5, 1.2], 0.12 * s);
+    if (a !== this.menu && !a.noRing) spRing(a.x, a.y, a.R * s, 0.01, [0.9, 0.5, 1.2], 0.12 * s);
   },
   ro_bh(a) {
     const s = a.s || 0; if (s <= 0.01) return;
@@ -3548,7 +3548,7 @@ const ANOM = {
   ru_worm(a) {
     const s = a.s || 0; if (s <= 0.01) return;
     const t = G.rt, cols = [[0.3, 1.2, 1.6], [1.5, 0.35, 1.4]];
-    spBeam(a.ax, a.ay, a.bx, a.by, 7, [0.8, 0.7, 1.5], 0.07 * s, 0.25, 0.15);
+    if (!a.noLink) spBeam(a.ax, a.ay, a.bx, a.by, 7, [0.8, 0.7, 1.5], 0.07 * s, 0.25, 0.15);
     [[a.ax, a.ay], [a.bx, a.by]].forEach((m, i) => {
       const c = cols[i], dir = (i ? -1 : 1) * a.dir;
       GFX.twist(m[0], m[1], 150 * s, 2.4 * dir * s);
@@ -3581,6 +3581,319 @@ const ANOM = {
   ro_bin(a) {
     if (!a.p) return;
     for (const pp of a.p) { GFX.push(pp[0], pp[1], 15 / 0.52, 15 / 0.52, 0, SH.DARK, 0.12, 0, 1.6, 1.1, 0.6, 1); spRing(pp[0], pp[1], 16, 0.08, BHC.hot, 1); }
+  },
+};
+
+
+// ==== cine.js ====
+// --------------------------------------------------------- OPENING CINEMATIC ----
+// "TAP TO START" (browsers need a tap before sound can play), then a ~16 s opening that is cut to
+// the music: 8 bars of the menu track at 122 BPM, the drop landing exactly as the title bursts in.
+//   bars 0-1  the white dart streaks out of deep space (no grid yet, hats and stabs only)
+//   bars 2-3  a giant black hole: its gravity lights up the space-time grid as the kick drops in
+//   bar  4    between twin black holes, then a dive into a wormhole
+//   bars 5-6  out the other side into the swarm; the ship bolts on parts and fires everything it has
+//   bar  7    the build: it charges one huge shot... which blasts the WARP SWARM logo onto the screen
+const CINE_BAR = 60 / 122 * 4, CINE_END = CINE_BAR * 8, CINE_SPB = CINE_BAR / 16, CINE_HYP = 0.45;
+const CINE_P1 = [[0, 0, 330], [0.45, 0, 130], [1.4, 0, -230], [3.0, 30, -880], [3.93, 90, -1300], [5.0, 180, -1820], [6.0, 360, -2180], [6.9, 700, -2350], [8.1, 1150, -2900], [9.1, 1300, -3280], [9.84, 1350, -3500]];
+const CINE_P2 = [[9.84, 6000, 90], [10.5, 6000, -300], [11.5, 6000, -560], [12.6, 6000, -700], [13.77, 6000, -780], [CINE_END + 1, 6000, -830]];
+const CINE_PARTS = [[10.1, 'pulse'], [10.7, 'power'], [11.3, 'prox'], [11.8, 'arc'], [12.3, 'seeker'], [12.9, 'lance'], [13.3, 'nova'], [13.5, 'amp'], [13.6, 'nanobots']];
+function cineSpline(K, T) {
+  if (T <= K[0][0]) return [K[0][1], K[0][2]];
+  let i = 0; while (i < K.length - 2 && T > K[i + 1][0]) i++;
+  const a = K[i], b = K[i + 1], pa = K[Math.max(0, i - 1)], pb = K[Math.min(K.length - 1, i + 2)];
+  const h = b[0] - a[0], u = clamp((T - a[0]) / h, 0, 1), u2 = u * u, u3 = u2 * u;
+  const tan = (p, q, j) => (q[j] - p[j]) / Math.max(0.001, q[0] - p[0]);
+  const out = [];
+  for (const j of [1, 2]) {
+    const m0 = tan(pa, b, j) * h, m1 = tan(a, pb, j) * h;
+    out.push((2 * u3 - 3 * u2 + 1) * a[j] + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * b[j] + (u3 - u2) * m1);
+  }
+  return out;
+}
+const CINE = {
+  T: 0, t0: 0, synced: false, wait: 0, real: 0, ship: { x: 0, y: 700, hd: -Math.PI / 2, s: 1.6, a: 1 },
+  hole: { k: 'bh', x: 480, y: -1820, r: 70, R: 900, s: 0, ja: 2.2, t: 5, noRing: true },
+  twins: [{ k: 'bh', x: 0, y: 0, r: 34, R: 420, s: 0, ja: 0.4, t: 5, noRing: true }, { k: 'bh', x: 0, y: 0, r: 34, R: 420, s: 0, ja: 2.5, t: 5, noRing: true }],
+  worm: { k: 'worm', ax: 1350, ay: -3500, bx: 6000, by: 60, r: 44, dir: 1, s: 0, t: 1, noLink: true },
+  en: [], bolts: [], zaps: [], beams: [], debris: [], parts: [], dust: [], fx: {}, lastT: 0, dt: 1 / 60,
+  // ---- gate ----
+  gate() { setState('gate'); GFX.setPalette(PAL.violet, true); GFX.gridA = 0; CAM.zoom = CAM.zoomTo = 1.4; Menu.cx = 0; Menu.cy = 0; this.real = 0; },
+  begin() {
+    if (G.state !== 'gate') return;
+    MUS.level = 0; AU.init(); MUS.stop(); // the cinematic restarts the track itself once audio is running
+    Object.assign(this, { T: 0, synced: false, wait: 0, real: 0, en: [], bolts: [], zaps: [], beams: [], debris: [], parts: [], dust: [], fx: {}, lastT: 0, pcx: undefined });
+    Object.assign(this.ship, { x: 0, y: 330, hd: -Math.PI / 2, s: 1.6, a: 1 });
+    this.hole.s = 0; this.worm.s = 0; this.twins.forEach(t => { t.s = 0; });
+    GFX.setPalette(PAL.violet, true); GFX.gridA = 0;
+    setState('cine');
+  },
+  // start the music from bar 0 at a known audio time, so pictures and beats stay locked together
+  sync() {
+    if (!AU.ok() || !Save.data.settings.music) return false;
+    MUS.stop(); MUS.track = TRACKS.menu; MUS.pending = null; MUS.level = 0; MUS.built = false;
+    MUS.start(); this.t0 = MUS.next; this.synced = true;
+    return true;
+  },
+  skip() { if (G.state === 'cine' && this.real > 0.6) this.finish(true); },
+  finish(skipped) {
+    if (G.state !== 'cine') return;
+    const c = GFX.cam;
+    Menu.t = 3.0; Menu.decor = [];
+    Menu.ox = c.x - Math.sin(Menu.t * 0.06) * 170; Menu.oy = c.y - (Math.cos(Menu.t * 0.045) * 120 + Menu.t * 4);
+    Menu.cx = c.x; Menu.cy = c.y;
+    CAM.zoomTo = 1; GFX.gridA = 1; GFX.setPalette(PAL.blue);
+    for (const e of this.en) if (GFX.vis(e.x, e.y, 30)) burst(e.x, e.y, 4, 300, 0.45, 2.6, ENEMY[e.type].col);
+    if (skipped && MUS.on && AU.ok()) { MUS.crash(AU.ctx.currentTime + 0.02); MUS.built = false; }
+    this.en = []; this.bolts = []; this.zaps = [];
+    Menu.bang();
+    setState('title');
+    MUS.level = 3;
+  },
+  // ---- update ----
+  update(dt) {
+    this.real += dt; this.dt = dt;
+    if (G.state === 'gate') { Menu.cx = Math.sin(this.real * 0.1) * 60; Menu.cy = -this.real * 30; CAM.zoom = CAM.zoomTo = 1.4; return; }
+    if (G.state !== 'cine') return;
+    // clock: audio time once the music is running; otherwise frame time
+    if (!this.synced) {
+      this.wait += dt;
+      if (!Save.data.settings.music) this.synced = 'free';
+      else if (!this.sync() && this.wait > 0.7) { this.synced = 'free'; MUS.start(); } // audio not ready: play on, music joins when it can
+      if (!this.synced) return;
+    }
+    this.T = this.synced === true ? Math.max(this.T, AU.ctx.currentTime - this.t0) : this.T + dt;
+    const T = this.T, pT = this.lastT; this.lastT = T;
+    const at = x => pT < x && T >= x; // fires once when the clock passes x
+    if (this.synced === true) MUS.level = T + 0.25 < CINE_BAR * 2 ? 0 : T + 0.25 < CINE_BAR * 4 ? 1 : T + 0.25 < CINE_BAR * 6 ? 2 : 3;
+    if (T >= CINE_END) { this.finish(false); return; }
+    const sh = this.ship, B2 = CINE_BAR * 2, B4 = CINE_BAR * 4, B5 = CINE_BAR * 5, B7 = CINE_BAR * 7;
+    // ship along its path; the wormhole cut swaps to the second path
+    const K = T < B5 ? CINE_P1 : CINE_P2, p = cineSpline(K, T), q = cineSpline(K, T + 0.03);
+    let wig = 0; if (T > 10.4 && T < 13.6) wig = Math.sin((T - 10.4) * 2.1) * 34 * Math.min(1, (T - 10.4), (13.6 - T));
+    sh.x = p[0] + wig; sh.y = p[1];
+    const want = T > 13.2 ? -Math.PI / 2 : Math.atan2(q[1] - p[1], q[0] + (T > 10.4 && T < 13.6 ? Math.sin((T + 0.03 - 10.4) * 2.1) * 34 : 0) - p[0] - wig);
+    sh.hd += angDiff(sh.hd, want) * Math.min(1, dt * 9);
+    // dive into the wormhole mouth (shrink + spin), pop out of the far one
+    sh.s = 1.6; sh.a = 1;
+    if (T > B5 - 0.75 && T < B5) { const k = (T - (B5 - 0.75)) / 0.75; sh.s = 1.6 * (1 - k * 0.9); sh.hd += dt * 14 * k; }
+    if (T >= B5 && T < B5 + 0.4) sh.s = 1.6 * easeOut((T - B5) / 0.4);
+    // anomalies fading in / out
+    this.hole.s = clamp((T - 2.2) / 1.2, 0, 1) * clamp((9.6 - T) / 1.0, 0, 1);
+    const th = 0.64 + (T - 8.1) * 0.7, C2 = [1150, -2900];
+    this.twins.forEach((tw, i) => { const sg = i ? -1 : 1; tw.x = C2[0] + Math.cos(th) * 230 * sg; tw.y = C2[1] + Math.sin(th) * 230 * sg; tw.s = clamp((T - 6.2) / 0.8, 0, 1) * clamp((B5 - T) / 0.5, 0, 1); });
+    this.worm.s = T < B5 ? clamp((T - 7.9) / 0.8, 0, 1) * (T > B5 - 0.75 ? 1 + (T - (B5 - 0.75)) * 1.2 : 1) : clamp((11.2 - T) / 0.9, 0, 1) * 1.4;
+    // gravity reveals the grid when the kick lands
+    GFX.gridA = clamp((T - (B2 - 0.5)) / 1.0, 0, 1);
+    if (at(0.3)) AU.play('warp');
+    if (at(CINE_HYP)) { FX.ring(sh.x, sh.y, 12, 300, 0.55, [0.7, 1.1, 1.8], 0.06); GFX.wave(sh.x, sh.y, 1.3); GFX.shock(sh.x, sh.y, 0.8, 380); GFX.post.flash = Save.data.settings.flash ? 0.08 : 0.03; GFX.post.aberr = 1.1; burst(sh.x, sh.y + 20, 26, 520, 0.5, 2.6, [0.6, 0.9, 1.7], SH.STREAK); }
+    if (at(2.9)) AU.play('bh');
+    if (at(B2)) { GFX.wave(this.hole.x, this.hole.y, 2.4); GFX.post.aberr = 1.2; GFX.setPalette(PAL.blue); }
+    if (T > B2 && T < 9 && Math.floor(T / (CINE_BAR / 2)) !== Math.floor(pT / (CINE_BAR / 2))) GFX.wave(this.hole.x, this.hole.y, 0.6);
+    if (at(B5 - 0.7)) AU.play('warp');
+    if (at(B5)) { GFX.post.flash = Save.data.settings.flash ? 0.16 : 0.06; GFX.post.aberr = 1.5; GFX.wave(6000, 60, 1.6); GFX.shock(6000, 60, 1, 900); burst(6000, 60, 60, 900, 0.8, 4, [0.9, 0.6, 1.7]); AU.play('boom'); GFX.setPalette(PAL.violet); this.spawnSwarm(140, -0.9, -3.4); }
+    if (at(1.45)) this.scouts(1, 'dart');
+    if (at(2.75)) this.scouts(-1, 'phantom');
+    if (at(11.0)) this.spawnSwarm(60, -2.3, -3.1);
+    if (at(12.2)) this.spawnSwarm(70, -2.2, -3.1);
+    if (at(13.5)) this.spawnSwarm(54, -0.45, -1.15, true);
+    // falling debris spiralling into the giant black hole
+    if (T > 2.4 && T < 8.5 && Math.random() < dt * 9) { const a = Math.random() * TAU; this.debris.push({ a, r: fr(380, 620), w: fr(0.4, 0.9), type: pick(['drifter', 'dart', 'swarm', 'splitter']) }); }
+    for (let i = this.debris.length - 1; i >= 0; i--) {
+      const d = this.debris[i]; d.r -= (40 + 9000 / (d.r + 30)) * dt; d.w += dt * 1.6; d.a += d.w * dt * (260 / (d.r + 40));
+      if (d.r < this.hole.r * 0.8) { const x = this.hole.x + Math.cos(d.a) * d.r, y = this.hole.y + Math.sin(d.a) * d.r; FX.flash(x, y, 40, 0.15, ENEMY[d.type].col); this.debris.splice(i, 1); }
+    }
+    // parts bolt on as the fight escalates
+    for (const [t, id] of CINE_PARTS) if (at(t)) { this.parts.push(id); FX.ring(sh.x, sh.y, 10, 70, 0.35, modCol(id), 0.07); AU.play('power'); }
+    this.updateFight(dt, T, pT);
+    // camera: framing, zoom and shake per scene
+    let cx, cy, z;
+    const dirx = Math.cos(sh.hd), diry = Math.sin(sh.hd);
+    if (T < B2) { const k = smooth(T / 1.6); cx = sh.x + dirx * 70 * k; cy = sh.y + diry * 70 * k - 40 * (1 - k); z = lerp(2.0, 1.35, easeInOut(T / B2)); }
+    else if (T < B5) {
+      const kh = smooth((T - B2) / 1.0) * 0.42 * clamp((7.0 - T) / 1.2, 0, 1), kt = smooth((T - 6.3) / 0.9) * (1 - smooth((T - 8.4) / 0.65)) * 0.45, kl = smooth((T - 6.6) / 1.5);
+      cx = sh.x + dirx * 60 * kl + (this.hole.x - sh.x) * kh + (C2[0] - sh.x) * kt;
+      cy = sh.y + diry * 60 * kl + (this.hole.y - sh.y) * kh + (C2[1] - sh.y) * kt;
+      const dv = B5 - 0.75;
+      z = T < 5 ? lerp(1.35, 0.78, easeInOut((T - B2) / (5 - B2))) : T < 8.4 ? 0.78 : T < dv ? lerp(0.78, 1.0, easeInOut((T - 8.4) / (dv - 8.4))) : lerp(1.0, 1.9, easeIn((T - dv) / 0.75));
+    }
+    else { z = T < 10.7 ? lerp(1.7, 0.95, easeOut((T - B5) / (10.7 - B5))) : T < B7 ? 0.95 : lerp(0.95, 1.1, easeInOut((T - B7) / (CINE_END - B7))); cx = 6000; cy = sh.y - 0.24 * 2 * this.hhAt(z); }
+    CAM.zoom = CAM.zoomTo = z; Menu.cx = cx; Menu.cy = cy;
+    if (T > B7) CAM.trauma = Math.max(CAM.trauma, 0.12 + 0.3 * (T - B7) / (CINE_END - B7));
+  },
+  hhAt(z) { const minDim = Math.min(GFX.cssW, GFX.cssH), wpp = 500 * clamp(minDim / 480, 1, 1.4) / z / minDim; return GFX.cssH * wpp / 2; },
+  spawnSwarm(n, y0, y1, wall) {
+    const sh = this.ship, hh = this.hhAt(0.95), hw = hh * GFX.cssW / GFX.cssH, cy = sh.y - 0.48 * hh;
+    for (let i = 0; i < n; i++) {
+      const type = wall ? pick(['drifter', 'swarm', 'dart']) : pick(['drifter', 'drifter', 'dart', 'swarm', 'swarm', 'splitter', 'phantom']);
+      const x = 6000 + fr(-1, 1) * hw * (wall ? 1.1 : 1.4), y = cy + hh * fr(y0, y1);
+      this.en.push({ x, y, vx: 0, vy: wall ? fr(20, 50) : fr(110, 210), type, hd: Math.PI / 2, hp: wall ? 1 : (type === 'splitter' || type === 'phantom' ? 3 : 1), wall: !!wall });
+    }
+  },
+  scouts(side, type) {
+    const sh = this.ship, n = 5, x0 = sh.x + side * 330, y0 = sh.y - (side > 0 ? 150 : 210), vx = -side * 720, vy = -440;
+    for (let i = 0; i < n; i++) { const r = Math.ceil(i / 2), sg = i & 1 ? 1 : -1; this.en.push({ x: x0 + side * r * 34, y: y0 + sg * r * 26 * (i ? 1 : 0), vx, vy, type, hd: Math.atan2(vy, vx), hp: 1, fly: 1.4 }); }
+  },
+  near(x, y, skip) { let b = null, bd = 1e12; for (const e of this.en) { if (skip && skip.indexOf(e) >= 0) continue; const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d < bd) { bd = d; b = e; } } return b; },
+  kill(e, big) {
+    const T = ENEMY[e.type]; e.dead = true;
+    burst(e.x, e.y, big ? 16 : 10, big ? 420 : 320, 0.5, 3, T.col); FX.flash(e.x, e.y, big ? 60 : 40, 0.15, T.col);
+    if (Math.random() < 0.18) GFX.wave(e.x, e.y, 0.35);
+    AU.onKill(1 + Math.min(3, this.T / 5));
+  },
+  fire(x, y, a, sp, col, kind, tgt) { this.bolts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.0, col, kind, tgt }); },
+  updateFight(dt, T, pT) {
+    const sh = this.ship, has = id => this.parts.indexOf(id) >= 0, f = this.fx, B7 = CINE_BAR * 7;
+    const nose = [sh.x + Math.cos(sh.hd) * 26, sh.y + Math.sin(sh.hd) * 26];
+    const firing = T > 10.1 && T < B7;
+    const every = (key, gap) => { f[key] = (f[key] || 0) - dt; if (f[key] <= 0) { f[key] += gap; return true; } return false; };
+    if (firing) {
+      if (every('pulse', 0.1)) { const sp = has('power') ? [-0.09, 0, 0.09] : [0]; for (const o of sp) this.fire(nose[0], nose[1], sh.hd + o, 1500, [0.3, 1.0, 1.4], 'b'); AU.play('shoot'); }
+      if (has('prox') && every('prox', 0.17)) { const e = this.near(sh.x, sh.y); if (e) this.fire(sh.x, sh.y, Math.atan2(e.y - sh.y, e.x - sh.x), 1200, [0.45, 1.4, 0.8], 'b'); }
+      if (has('arc') && every('arc', 0.42)) {
+        const got = []; let fx0 = sh.x, fy0 = sh.y;
+        for (let k = 0; k < 5; k++) { const e = this.near(fx0, fy0, got); if (!e || Math.hypot(e.x - fx0, e.y - fy0) > 420) break; got.push(e); this.zaps.push({ x1: fx0, y1: fy0, x2: e.x, y2: e.y, t: 0.14 }); fx0 = e.x; fy0 = e.y; }
+        for (const e of got) this.kill(e); if (got.length) AU.play('zap');
+      }
+      if (has('seeker') && every('seek', 0.11)) { f.side = -(f.side || 1); const a = sh.hd + f.side * 1.2; this.fire(sh.x + Math.cos(a) * 16, sh.y + Math.sin(a) * 16, a, 520, [1.5, 0.7, 0.3], 'm', this.near(sh.x, sh.y - 300)); AU.play('missile'); }
+      if (has('lance') && every('lance', 0.7)) { this.beams.push({ a: sh.hd, t: 0, d: 0.35, w: 24, len: 1500 }); AU.play('laser'); shake(0.1); }
+    }
+    if (T >= 13.3 && pT < 13.3) { FX.ring(sh.x, sh.y, 20, 520, 0.6, [0.9, 0.7, 1.7], 0.05); GFX.wave(sh.x, sh.y, 1.4); AU.play('nova'); for (const e of this.en) if (Math.hypot(e.x - sh.x, e.y - sh.y) < 520) this.kill(e); }
+    // bar 7: volleys locked to the snare roll (8ths, then 16ths), then 4 steps of silence to charge
+    const fireT = CINE_END - CINE_SPB * 1.3, cutT = CINE_END - CINE_SPB * 4;
+    if (T >= B7 && T < cutT) {
+      const st = Math.floor((T - B7) / CINE_SPB), ps = Math.floor((pT - B7) / CINE_SPB);
+      if (st !== ps && (st >= 8 || (st & 1) === 0)) {
+        for (const o of [-0.07, 0, 0.07]) this.fire(nose[0], nose[1], -Math.PI / 2 + o, 1900, [0.6, 1.3, 1.8], 'v');
+        FX.flash(nose[0], nose[1], 34, 0.08, [0.7, 1.2, 1.8]); AU.play('shoot'); shake(0.05);
+      }
+    }
+    if (T > B7 && T < fireT) {
+      const k = (T - B7) / (fireT - B7);
+      for (let i = 0; i < 2 + k * 5; i++) { const a = Math.random() * TAU, d = fr(90, 220) * (1 - k * 0.4); PT.add(nose[0] + Math.cos(a) * d, nose[1] + Math.sin(a) * d, -Math.cos(a) * d * 3.2, -Math.sin(a) * d * 3.2, 0.3, 2.6, Math.random() < 0.5 ? [0.6, 1.3, 1.7] : [1.6, 0.6, 1.4], SH.STREAK, 0.2); }
+      if (Math.floor(T * 6) !== Math.floor(pT * 6)) FX.ring(nose[0], nose[1], 90 - k * 40, 8, 0.25, [0.8, 1.2, 1.7], 0.06);
+    }
+    if (pT < fireT && T >= fireT) { AU.play('laser'); AU.play('nova'); GFX.post.flash = Save.data.settings.flash ? 0.1 : 0.04; GFX.post.aberr = 1.6; shake(0.45); }
+    // bolts / missiles
+    for (let i = this.bolts.length - 1; i >= 0; i--) {
+      const b = this.bolts[i]; b.life -= dt;
+      if (b.kind === 'm') { if (!b.tgt || b.tgt.dead) b.tgt = this.near(b.x, b.y); if (b.tgt) { const want = Math.atan2(b.tgt.y - b.y, b.tgt.x - b.x), cur = Math.atan2(b.vy, b.vx), na = cur + clamp(angDiff(cur, want), -7 * dt, 7 * dt), sp = Math.min(900, Math.hypot(b.vx, b.vy) + 900 * dt); b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp; } }
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      let hit = false;
+      const hr = b.kind === 'v' ? 900 : 400;
+      for (const e of this.en) { if (e.dead) continue; if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 < hr) { if (--e.hp <= 0) this.kill(e); else FX.flash(e.x, e.y, 20, 0.08, [1, 1, 1]); hit = true; break; } }
+      if (hit || b.life <= 0) this.bolts.splice(i, 1);
+    }
+    for (let i = this.zaps.length - 1; i >= 0; i--) { this.zaps[i].t -= dt; if (this.zaps[i].t <= 0) this.zaps.splice(i, 1); }
+    for (let i = this.beams.length - 1; i >= 0; i--) {
+      const bm = this.beams[i]; bm.t += dt; if (bm.t > bm.d) { this.beams.splice(i, 1); continue; }
+      const ca = Math.cos(bm.a), sa = Math.sin(bm.a);
+      for (const e of this.en) { if (e.dead) continue; const dx = e.x - sh.x, dy = e.y - sh.y, al = dx * ca + dy * sa, pe = Math.abs(-dx * sa + dy * ca); if (al > 0 && al < bm.len && pe < bm.w * 1.6) this.kill(e); }
+    }
+    // the final shot: a beam from the nose to where the logo is about to appear
+    if (T >= fireT) {
+      const L = Menu.layout(), tgt = screenToWorld(GFX.cssW / 2, (L.letters[0].y + Menu.logoBottom) / 2), a = Math.atan2(tgt[1] - nose[1], tgt[0] - nose[0]);
+      const len = Math.hypot(tgt[0] - nose[0], tgt[1] - nose[1]), ca = Math.cos(a), sa = Math.sin(a);
+      this.finalBeam = { a, len: len * Math.min(1, (T - fireT) / 0.07) };
+      for (const e of this.en) { if (e.dead) continue; const dx = e.x - nose[0], dy = e.y - nose[1], al = dx * ca + dy * sa, pe = Math.abs(-dx * sa + dy * ca); if (al > -40 && pe < 70 + al * 0.06) this.kill(e, true); }
+    } else this.finalBeam = null;
+    // enemies: dive at the ship; anything that gets close bursts on its shield
+    for (const e of this.en) {
+      if (e.dead) continue;
+      if (e.fly) { e.x += e.vx * dt; e.y += e.vy * dt; if ((e.fly -= dt) <= 0) e.dead = true; continue; }
+      const dx = sh.x - e.x, dy = sh.y - e.y, d = Math.hypot(dx, dy) + 0.01;
+      if (!e.wall) { const tvx = dx / d * 190, tvy = dy / d * 190; e.vx += (tvx - e.vx) * Math.min(1, dt * 0.9); e.vy += (tvy - e.vy) * Math.min(1, dt * 0.9); }
+      e.x += e.vx * dt; e.y += e.vy * dt;
+      if (e.vx * e.vx + e.vy * e.vy > 100) e.hd += angDiff(e.hd, Math.atan2(e.vy, e.vx)) * Math.min(1, dt * 6);
+      if (d < 58) { this.kill(e); FX.ring(sh.x, sh.y, 30, 46, 0.2, [0.4, 1.3, 1.0], 0.06); }
+    }
+    this.en = this.en.filter(e => !e.dead);
+  },
+  // ---- render ----
+  render() {
+    const T = this.T, sh = this.ship, t = G.rt;
+    if (G.state === 'gate') {
+      const x = Menu.cx, y = Menu.cy + 20, bob = Math.sin(t * 1.6) * 6;
+      spGlow(x, y + bob, 120, [0.4, 0.5, 1.2], 0.18);
+      drawShip('spark', x, y + bob, -Math.PI / 2, 1.5, 0.95, t, 0.5 + Math.sin(t * 3) * 0.2, [], 0);
+      FX.render(); PT.render(); return;
+    }
+    this.renderDust();
+    if (this.hole.s > 0.01) ANOM.ru_bh(this.hole);
+    for (const tw of this.twins) if (tw.s > 0.01) ANOM.ru_bh(tw);
+    if (this.worm.s > 0.01) ANOM.ru_worm(this.worm);
+    for (const d of this.debris) {
+      const T2 = ENEMY[d.type], x = this.hole.x + Math.cos(d.a) * d.r, y = this.hole.y + Math.sin(d.a) * d.r, st = 1 + clamp(1 - d.r / 220, 0, 1) * 2;
+      spShape(x, y, T2.r * clamp(d.r / 160, 0.4, 1), T2.sh, T2.p1 || 0, 1, d.a + Math.PI / 2 + 0.4, T2.col, 0.85, (T2.sx || 1) * st, T2.sy || 1);
+    }
+    for (const e of this.en) {
+      const T2 = ENEMY[e.type];
+      if (!GFX.vis(e.x, e.y, 40)) continue;
+      if (T2.eng) { const k = T2.r * (T2.sx || 1) * 0.62; spGlow(e.x - Math.cos(e.hd) * k, e.y - Math.sin(e.hd) * k, T2.r * 1.05, T2.ec || (T2.ec = T2.col.map(v => v * 0.9 + 0.45)), 0.45); }
+      spShape(e.x, e.y, T2.r, T2.sh, T2.p1 || 0, 1, e.hd, T2.col, 1, T2.sx || 1, T2.sy || 1);
+    }
+    if (this.hole.s > 0.01) ANOM.ro_bh(this.hole);
+    for (const tw of this.twins) if (tw.s > 0.01) ANOM.ro_bh(tw);
+    if (this.worm.s > 0.01) ANOM.ro_worm(this.worm);
+    // weapons
+    for (const b of this.bolts) {
+      if (b.kind === 'v') { spBeam(b.x, b.y, b.x - b.vx * 0.03, b.y - b.vy * 0.03, 5.5, b.col, 1, 0.75, 0.2); spGlow(b.x, b.y, 15, b.col, 0.7); continue; }
+      if (b.kind === 'm') { spShape(b.x, b.y, 5, SH.POLY, 3, 1, Math.atan2(b.vy, b.vx), b.col, 1, 1.6, 0.7); spGlow(b.x, b.y, 12, b.col, 0.5); }
+      else { spBeam(b.x, b.y, b.x - b.vx * 0.022, b.y - b.vy * 0.022, 3.4, b.col, 1, 0.6, 0.3); spGlow(b.x, b.y, 9, b.col, 0.6); }
+    }
+    for (const z of this.zaps) {
+      let px = z.x1, py = z.y1; const n = 6;
+      for (let k = 1; k <= n; k++) { const u = k / n, j = k === n ? 0 : fr(-14, 14), nx = lerp(z.x1, z.x2, u) + j, ny = lerp(z.y1, z.y2, u) + j; spBeam(px, py, nx, ny, 3, [0.7, 0.9, 1.7], 1, 0.7, 0); px = nx; py = ny; }
+    }
+    for (const bm of this.beams) { const u = bm.t / bm.d, a = u < 0.15 ? u / 0.15 : 1 - (u - 0.15) / 0.85; prismBeam(sh.x, sh.y, bm.a, bm.len, bm.w * (0.5 + a * 0.5), a); }
+    // ship (+ the charge and the final beam)
+    const nose = [sh.x + Math.cos(sh.hd) * 26 * sh.s / 1.6, sh.y + Math.sin(sh.hd) * 26 * sh.s / 1.6];
+    const B7 = CINE_BAR * 7, fireT = CINE_END - CINE_SPB * 1.3;
+    if (T > B7 && !this.finalBeam) { const k = clamp((T - B7) / (fireT - B7), 0, 1), k2 = k * k; spGlow(nose[0], nose[1], 12 + k2 * 60, [0.6, 1.1, 1.8], 0.25 + k2 * 0.6); GFX.push(nose[0], nose[1], 3 + k2 * 7, 3 + k2 * 7, 0, SH.ORB, 0, 0, 1.6, 1.6, 1.8, 1); }
+    if (this.finalBeam) { const fb = this.finalBeam, ex = nose[0] + Math.cos(fb.a) * fb.len, ey = nose[1] + Math.sin(fb.a) * fb.len; prismBeam(nose[0], nose[1], fb.a, fb.len, 26, 1); spBeam(nose[0], nose[1], ex, ey, 8, [1.4, 1.6, 1.8], 1, 0.85, 0); spGlow(nose[0], nose[1], 46, [0.7, 1.2, 1.8], 0.8); spGlow(ex, ey, 70, [0.8, 1.2, 1.8], 0.7); }
+    if (sh.s > 0.05) drawShip('spark', sh.x, sh.y, sh.hd, sh.s, sh.a, t, 0.9, this.parts, this.parts.length);
+    GFX.light[0] = sh.x; GFX.light[1] = sh.y; GFX.light[2] = 1;
+    FX.render(); PT.render();
+  },
+  renderDust() {
+    const c = GFX.cam, T = this.T, dt = Math.max(1e-3, this.dt), hw = c.hw * 1.2, hh = c.hh * 1.2;
+    if (!this.dust.length) for (let i = 0; i < 120; i++) this.dust.push({ x: c.x + fr(-hw, hw), y: c.y + fr(-hh, hh), w: fr(0.6, 1.8), b: fr(0.25, 1) });
+    const hyp = T < CINE_HYP ? 1 : T < CINE_HYP + 0.35 ? 1 - smooth((T - CINE_HYP) / 0.35) : 0, dvy = hyp * 5600;
+    let cvx = (c.x - this.pcx) / dt, cvy = (c.y - this.pcy) / dt;
+    if (this.pcx === undefined || !isFinite(cvx) || Math.hypot(cvx, cvy) > 6000) { cvx = 0; cvy = 0; }
+    this.pcx = c.x; this.pcy = c.y;
+    const rx = -cvx, ry = dvy - cvy, blur = 0.05 + hyp * 0.05, al = T < CINE_BAR * 2 ? 0.6 : 0.3;
+    for (const d of this.dust) {
+      d.y += dvy * dt;
+      d.x = c.x + (((d.x - c.x + hw) % (2 * hw)) + 2 * hw) % (2 * hw) - hw;
+      d.y = c.y + (((d.y - c.y + hh) % (2 * hh)) + 2 * hh) % (2 * hh) - hh;
+      const k = blur * d.b, col = hyp > 0.3 ? [0.6 + d.b * 0.6, 0.9 + d.b * 0.5, 1.8] : [0.7, 0.8, 1.2];
+      spBeam(d.x, d.y, d.x - rx * k, d.y - ry * k, d.w * (1 + hyp * 0.8), col, al * d.b * (0.6 + hyp * 0.6), 0.5, 0.6);
+    }
+  },
+  // ---- 2D layer: letterbox bars, skip, tap-to-start ----
+  draw() {
+    const U = UI, c = U.x, W = U.W, H = U.H, u = U.u, sa = U.sa;
+    if (G.state === 'gate') {
+      const a = clamp(this.real / 0.8, 0, 1), p = 0.78 + 0.22 * Math.sin(this.real * 3.2);
+      c.globalAlpha = a * p;
+      U.T('TAP TO START', W / 2, H * 0.66, 17 * u, '#e8f6ff', { w: 900, sp: 7 * u, glow: C.cyan, gb: 18 });
+      c.globalAlpha = a * 0.55;
+      U.T('SOUND ON FOR THE FULL EXPERIENCE', W / 2, H * 0.66 + 24 * u, 8.5 * u, C.dim, { w: 700, sp: 2 * u });
+      c.globalAlpha = 1;
+      U.credit(0.45 * a);
+      return;
+    }
+    if (G.state !== 'cine') return;
+    const T = this.T, bh = Math.min(H * 0.09, 70 * u) * (1 - smooth((T - (CINE_END - 0.7)) / 0.7)) + sa.b * 0;
+    if (this.real < 0.25) { c.fillStyle = `rgba(0,0,0,${1 - this.real / 0.25})`; c.fillRect(0, 0, W, H); }
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, bh + sa.t * 0.5); c.fillRect(0, H - bh - sa.b * 0.5, W, bh + sa.b * 0.5 + 1);
+    if (this.real > 0.8 && T < CINE_END - 0.8) {
+      const sa2 = clamp((this.real - 0.8) / 0.5, 0, 1) * 0.6;
+      c.globalAlpha = sa2;
+      U.T('SKIP ›', W - 18 - sa.r, H - bh / 2 - sa.b * 0.5, 10 * u, 'rgba(220,235,255,1)', { a: 'right', w: 800, sp: 3 * u });
+      c.globalAlpha = 1;
+    }
   },
 };
 
@@ -3719,6 +4032,9 @@ const UI = {
   },
   hitBtn(x, y) { for (let i = this.btns.length - 1; i >= 0; i--) { const b = this.btns[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b; } return null; },
   click(x, y, t0) {
+    if (G.state === 'gate') { CINE.begin(); return; }
+    if (G.state === 'cine') { CINE.skip(); return; }
+    if (G.state === 'title' && this.stT < 0.45) return; // a skip tap mustn't land on PLAY
     const b = this.hitBtn(x, y);
     if (!b) { if (G.state === 'intro') Menu.skip(); return; }
     if (b.guard && (t0 < this.openT + 60 || this.stT < 0.35)) return;
@@ -3728,6 +4044,8 @@ const UI = {
     const st = G.state;
     if (/Arrow|Digit|Enter|Space/.test(code)) this.kb = true;
     if (st === 'intro') { if (code === 'Enter' || code === 'Space' || code === 'Escape') Menu.skip(); return; }
+    if (st === 'gate') { CINE.begin(); return; }
+    if (st === 'cine') { CINE.skip(); return; }
     if (code === 'Escape' || code === 'KeyP') {
       if (st === 'play') pauseGame();
       else if (st === 'pause') resumeGame();
@@ -3826,6 +4144,7 @@ const UI = {
     this.btns.length = 0;
     switch (G.state) {
       case 'intro': this.drawIntro(); break;
+      case 'gate': case 'cine': CINE.draw(); break;
       case 'title': this.drawTitle(); break;
       case 'select': this.drawSelect(); break;
       case 'shop': this.drawShop(); break;
@@ -4554,11 +4873,13 @@ const LOGO = (() => {
 function plen(pl) { let L = 0; for (let i = 1; i < pl.length; i++) L += Math.hypot(pl[i][0] - pl[i - 1][0], pl[i][1] - pl[i - 1][1]); return L; }
 
 const Menu = {
-  t: 0, logoBottom: 200, preview: null, swap: 0, decor: [], popT: 1, flick: [], banged: false, cx: 0, cy: 0,
+  t: 0, logoBottom: 200, preview: null, swap: 0, decor: [], popT: 1, flick: [], banged: false, cx: 0, cy: 0, ox: 0, oy: 0,
   start() {
     this.t = 0; this.banged = false; CAM.zoom = CAM.zoomTo = 3.2; GFX.gridA = 0;
     GFX.setPalette(PAL.blue, true);
     this.decor = [];
+    // real players get "tap to start" + the opening cinematic; automated tests use the short logo intro
+    if (!TEST || /[?&]cine\b/.test(location.search)) { CINE.gate(); return; }
     setState('intro');
   },
   skip() { if (this.t < 2.95) { this.t = 2.95; } },
@@ -4583,6 +4904,7 @@ const Menu = {
     return { letters: out, u };
   },
   update(dt) {
+    if (G.state === 'gate' || G.state === 'cine') { CINE.update(dt); return; }
     this.t += dt;
     const t = this.t;
     if (G.state === 'intro') {
@@ -4595,7 +4917,7 @@ const Menu = {
       if (t >= 3.0) setState('title');
     } else { CAM.zoomTo = 1; GFX.gridA += (1 - GFX.gridA) * Math.min(1, dt * 2); }
     // camera drift
-    this.cx = Math.sin(t * 0.06) * 170; this.cy = Math.cos(t * 0.045) * 120 + t * 4;
+    this.cx = this.ox + Math.sin(t * 0.06) * 170; this.cy = this.oy + Math.cos(t * 0.045) * 120 + t * 4;
     // decor horde
     if (this.banged || G.state !== 'intro') {
       while (this.decor.length < 26) this.spawnDecor(false);
@@ -4641,6 +4963,7 @@ const Menu = {
     AU.play('bigboom');
   },
   renderWorld() {
+    if (G.state === 'gate' || G.state === 'cine') { CINE.render(); return; }
     const t = this.t;
     if (G.state === 'intro' && t < 1.2) { const s = easeOut(t / 0.6); spGlow(this.cx, this.cy, 60 * s + 10, [0.6, 1.2, 1.7], 0.9); GFX.push(this.cx, this.cy, 10 * s + 2, 10 * s + 2, 0, SH.ORB, 0, 0, 1.6, 1.6, 1.8, 1); }
     const full = G.state === 'title' || G.state === 'intro', c = GFX.cam;
@@ -4833,7 +5156,7 @@ function renderFrame(dt) {
     post.sat = frozen && st === 'pause' ? 0.35 : st === 'dying' ? clamp(1 - G.dyingT / 2, 0.2, 1) : 1;
     GFX.gridA = 1;
   } else {
-    updateCamera(dt, Menu.cx, Menu.cy, false);
+    updateCamera(dt, Menu.cx, Menu.cy, st === 'gate' || st === 'cine');
     GFX.tick(dt);
     GFX.light[0] = Menu.cx; GFX.light[1] = Menu.cy; GFX.light[2] = 0.7;
     post.tintAmt = 0; post.sat = 1;
@@ -4897,7 +5220,7 @@ function boot() {
   if (TEST) {
     window.__NH = {
       G, P, GFX, Save, UI, Menu, Q, CAM, PT, FX, Input, AU, MUS,
-      startRun, setState, spawnEnemy, spawnBoss, addWeapon, addPassive, evolve, weaponStats, computeStats, openChest, applyChoice, closeChest, endRun, step, runEvent, lvPick, ANOM, goalInfo, achTry, lockedItems, CAM,
+      startRun, setState, spawnEnemy, spawnBoss, addWeapon, addPassive, evolve, weaponStats, computeStats, openChest, applyChoice, closeChest, endRun, step, runEvent, lvPick, ANOM, goalInfo, achTry, lockedItems, CINE,
       WEAPONS, EVOS, PASSIVES, ENEMY, TRACKS,
       sim(seconds, opt) {
         opt = opt || {};
